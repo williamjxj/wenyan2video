@@ -1,4 +1,15 @@
 # 文言文历史故事自动短视频生成系统方案
+
+> **实现状态（2026-08-10）**：原型阶段已全部落地，代码见 `pipeline/`，使用说明见 `README.md`。
+> - ✅ 素材库 + 任务调度（stories.json / tasks.json / run_all.py / main.py）
+> - ✅ LLM 文本处理（llm_story.py，DeepSeek，4 种解说风格）
+> - ✅ TTS（tts_gen.py，edge-tts 6 音色池）
+> - ✅ ComfyUI 出图（comfyui_gen.py，6 画风池，checkpoint/步数/CFG 参数化）
+> - ✅ FFmpeg 合成（render.py，16:9/9:16 双比例 + BGM 混音 + 字幕烧录）
+> - ✅ 变体引擎（variants.py：画风×音色×解说风格×比例×BGM 随机组合 + 去重）
+> - ✅ BGM 垫乐合成（bgm_synth.py，4 调式 × 2 速度）
+> - ⏳ 未做（生产级）：任务队列/并发控制、成本统计、平台自动发布、封面图生成、多分辨率输出
+
 你的核心目标：**批量循环遍历文言文短篇史料（类似《史记》小故事），自动完成文本解析→脚本改写→配音→画面生成→剪辑合成→输出成片，可对接多平台发布**。
 已有资源：文言文原始素材、剪映、ComfyUI、AudioDL、阿里百炼、Google库、HeyGen、ElevenLabs、MacBook本地Agent（pi、hermes）、全栈开发能力。
 缺失：流水线架构、工作量拆分、循环调度、多媒体链路、成本‑质量‑性价比选型。
