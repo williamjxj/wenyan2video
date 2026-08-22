@@ -1,8 +1,10 @@
 
 .DS_Store
-output/
-work/
+output
+work
 .venv/
 venv/
-.env__pycache__/
+.env
+__pycache__/
 *.pyc
+webui/logs/

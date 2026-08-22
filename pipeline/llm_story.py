@@ -26,10 +26,32 @@ from openai import OpenAI
 
 from variants import NARRATIONS, load_variant
 
-DEEPSEEK_KEY = "YOUR_DEEPSEEK_KEY"
-DEEPSEEK_BASE = "https://api.deepseek.com"
-MODEL = "deepseek-chat"
-MAX_RETRIES = 3
+
+def load_dotenv(path: str = ".env") -> None:
+    """极简 .env 加载（不依赖 python-dotenv）：KEY=VALUE，已存在的环境变量优先。
+
+    支持空行、# 注释、可选的引号包裹；不做变量插值。
+    """
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+
+
+load_dotenv()
+
+DEEPSEEK_KEY = os.environ.get("DEEPSEEK_KEY", "").strip()
+DEEPSEEK_BASE = os.environ.get("DEEPSEEK_BASE", "https://api.deepseek.com").strip()
+MODEL = os.environ.get("MODEL", "deepseek-v4-flash").strip()
+MAX_RETRIES = int(os.environ.get("MAX_RETRIES", "3").strip())
 
 
 def build_system_prompt(narration: str) -> str:
@@ -45,7 +67,7 @@ JSON 结构：
   "scenes": [
     {{
       "sentences": ["属于本画面的口播句子，尽量逐字照抄 voice_script，可微调标点，不可改写内容"],
-      "prompt": "英文画面内容描述，只描述画面主体、动作、环境、情绪，例如 'a general in armor standing at a military camp gate at dawn, soldiers on guard, horses nearby'。严禁出现任何画风或媒介词汇（painting、ink、photo、oil、style 等一律禁止），严禁出现现代物品与文字。"
+      "prompt": "英文画面内容描述，只描述画面主体、动作、环境、情绪，例如 'a general in armor standing at a military camp gate at dawn, soldiers on guard, horses nearby'。严禁出现任何画风或媒介词汇（painting、ink、photo、oil、style 等一律禁止），严禁出现现代物品与文字。人物必须是中国古代人形象：古装（汉服/冠服）、传统发髻或冠帽，禁止现代妆容、现代发型、西方面孔与现代服饰。"
     }}
   ],
   "douyin_title": "抖音标题，含2-3个话题标签",
@@ -125,10 +147,16 @@ def validate_and_fix(data: dict) -> dict:
         per = math.ceil(len(script_sentences) / n)
         for i, sc in enumerate(data["scenes"]):
             sc["sentences"] = script_sentences[i * per:(i + 1) * per]
+    # 兜底均分可能因句子数 < 场景数产生空句子分镜，直接剔除，避免下游渲染空场景
+    data["scenes"] = [sc for sc in data["scenes"] if sc.get("sentences")]
+    if not data["scenes"]:
+        raise ValueError("scenes 均无句子")
     return data
 
 
 def llm_process_story(story: dict, narration: str) -> dict:
+    if not DEEPSEEK_KEY:
+        raise RuntimeError("未配置 DEEPSEEK_KEY：请在项目根目录的 .env 中填写后再运行")
     client = OpenAI(api_key=DEEPSEEK_KEY, base_url=DEEPSEEK_BASE)
     system = build_system_prompt(narration)
     for attempt in range(1, MAX_RETRIES + 1):

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文言文短视频工坊</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --bg: #0d1117; --panel: #161b22; --panel-2: #1c2330; --border: #2a3342;
+      --text: #e6edf3; --muted: #8b949e;
+      --green: #3fb950; --amber: #d29922; --red: #f85149; --blue: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(13,17,23,.95); z-index: 5; flex-wrap: wrap; }
+    h1 { font-size: 16px; margin: 0; font-weight: 650; }
+    .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn { font: inherit; font-size: 12px; font-weight: 600; color: var(--text); background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+    .btn:hover { border-color: var(--blue); color: var(--blue); }
+    .btn.danger:hover { border-color: var(--red); color: var(--red); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.small { padding: 3px 9px; font-size: 11px; }
+    .pill { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+    .pill.running { color: var(--green); border-color: rgba(63,185,80,.4); background: rgba(63,185,80,.08); }
+    main { padding: 14px 16px 40px; max-width: 1400px; margin: 0 auto; }
+    h2 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin: 22px 0 8px; }
+    .st { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .st.success { color: var(--green); background: rgba(63,185,80,.12); }
+    .st.processing, .st.pending { color: var(--amber); background: rgba(210,153,34,.12); }
+    .st.failed { color: var(--red); background: rgba(248,81,73,.12); }
+    .err { color: var(--red); font-size: 11px; }
+
+    .task { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+    .task-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; flex-wrap: wrap; }
+    .task-title { font-size: 13px; font-weight: 600; }
+    .task-title code { color: var(--blue); font-weight: 600; margin-right: 6px; }
+    .src { color: var(--muted); font-size: 11px; margin-left: 6px; }
+    .task-meta { display: flex; gap: 14px; flex-wrap: wrap; padding: 0 12px 9px; font-size: 11px; color: var(--muted); }
+    .task-actions { display: flex; gap: 6px; }
+    .task-detail { display: none; border-top: 1px solid var(--border); padding: 12px; background: rgba(28,35,48,.4); }
+    .task-detail.open { display: block; }
+    .chip { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text); margin: 0 6px 6px 0; background: var(--panel-2); }
+    .detail-row { display: grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 14px; margin-top: 6px; }
+    @media (max-width: 860px) { .detail-row { grid-template-columns: 1fr; } }
+    .files { display: flex; flex-direction: column; gap: 5px; }
+    .files a { color: var(--blue); font-size: 12px; text-decoration: none; word-break: break-all; }
+    .files a:hover { text-decoration: underline; }
+    .file-line { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .file-size { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .scenes a { display: block; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .scenes img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+    .scenes .cap { font-size: 10px; color: var(--muted); padding: 3px 6px; text-align: center; }
+    .origin { font-size: 12px; color: var(--muted); line-height: 1.7; margin: 0; max-height: 120px; overflow: auto; background: rgba(0,0,0,.25); border-radius: 6px; padding: 8px 10px; }
+    .audio-row { margin: 4px 0; }
+    .audio-row audio { width: 100%; height: 28px; }
+
+    .outputs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .out-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .out-card video { width: 100%; display: block; aspect-ratio: 16/9; max-height: 400px; background: #000; }
+    .out-meta { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; font-size: 11px; color: var(--muted); }
+    .out-name { font-size: 12px; font-weight: 600; color: var(--text); padding: 8px 10px 0; word-break: break-all; }
+
+    .logs { background: #0a0e13; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.5; color: #c9d1d9; max-height: 340px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+    .empty { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🎬 文言文短视频工坊</h1>
+      <div class="sub" id="sub">ds-text2video-3 · 加载中…</div>
+    </div>
+    <div class="controls">
+      <span id="runPill" class="pill">空闲</span>
+      <button id="runRemaining" class="btn">▶ 跑剩余</button>
+      <button id="runAll" class="btn">▶▶ 跑全部</button>
+      <button id="stopRun" class="btn danger" disabled>⏹ 停止</button>
+      <button id="refreshBtn" class="btn">⟳ 刷新</button>
+    </div>
+  </header>
+
+  <main>
+    <h2>任务列表</h2>
+    <div id="tasks"><div class="empty">加载中…</div></div>
+
+    <h2>成片</h2>
+    <div id="outputs" class="outputs"></div>
+
+    <h2>运行日志 <button id="refreshLogs" class="btn small" style="margin-left:6px">刷新</button></h2>
+    <pre id="logs" class="logs">(暂无输出)</pre>
+  </main>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    let busy = false;
+    let status = null;
+
+    const ST_LABEL = { pending: "未开始", processing: "进行中", success: "已完成", failed: "失败" };
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fmtSize(b) {
+      if (!b) return "";
+      if (b > 1e9) return (b / 1e9).toFixed(1) + " GB";
+      if (b > 1e6) return (b / 1e6).toFixed(1) + " MB";
+      return (b / 1e3).toFixed(0) + " KB";
+    }
+
+    async function get(path, opts) {
+      const r = await fetch(path, opts);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }
+
+    function fileLink(f) {
+      const name = esc(f.name);
+      const label = name.endsWith(".png") ? "" : `<span class="file-size">${fmtSize(f.sizeBytes)}</span>`;
+      if (f.ext === ".wav" || f.ext === ".mp3") {
+        return `<div class="file-line audio-row"><audio controls preload="none" src="${f.url}"></audio><span class="file-size">${fmtSize(f.sizeBytes)}</span></div>`;
+      }
+      if (f.ext === ".png") {
+        return `<a href="${f.url}" target="_blank" title="${name}"><img loading="lazy" src="${f.url}" alt="${name}"><div class="cap">${name}</div></a>`;
+      }
+      return `<div class="file-line"><a href="${f.url}" target="_blank">${name}</a>${label}</div>`;
+    }
+
+    function renderTasks() {
+      const running = status.running;
+      $("#tasks").innerHTML = status.stories.length
+        ? status.stories.map((s) => {
+            const sceneFiles = (s.workFiles || []).filter((f) => f.ext === ".png");
+            const otherFiles = (s.workFiles || []).filter((f) => f.ext !== ".png");
+            const variantLabels = s.variantLabels || {};
+            const variants = s.variant
+              ? Object.entries({
+                  画风: variantLabels.art || s.variant.art_style,
+                  音色: variantLabels.voice || s.variant.voice,
+                  解说: variantLabels.narration || s.variant.narration,
+                  比例: s.variant.ratio,
+                  BGM: s.variant.bgm || "无",
+                  种子: s.variant.seed,
+                }).filter(([, v]) => v).map(([k, v]) => `<span class="chip">${esc(k)}: ${esc(v)}</span>`).join("")
+              : "";
+            return `
+            <div class="task" data-id="${esc(s.id)}">
+              <div class="task-head">
+                <div class="task-title">
+                  <code>${esc(s.id)}</code>${esc(s.title)}
+                  ${s.source ? `<span class="src">${esc(s.source)}</span>` : ""}
+                  <span class="st ${esc(s.status)}">${esc(ST_LABEL[s.status] ?? s.status)}</span>
+                </div>
+                <div class="task-actions">
+                  <button class="btn small" data-run="${esc(s.id)}" ${running ? "disabled" : ""}>跑这个</button>
+                  <button class="btn small toggle-detail" data-id="${esc(s.id)}">详情</button>
+                </div>
+              </div>
+              <div class="task-meta">
+                ${s.variantText ? `<span title="${esc(s.variantText)}">变体: ${esc(s.variantText)}</span>` : ""}
+                ${s.updatedAt ? `<span>更新: ${esc(s.updatedAt.replace("T", " ").slice(0, 16))}</span>` : ""}
+                ${s.wordCount ? `<span>原文 ${s.wordCount} 字</span>` : ""}
+                ${s.workFiles ? `<span>产物 ${s.workFiles.length} 个</span>` : ""}
+                ${s.error ? `<span class="err">${esc(s.error)}</span>` : ""}
+              </div>
+              <div class="task-detail" id="detail-${esc(s.id)}">
+                ${variants ? `<div>${variants}</div>` : ""}
+                ${s.originalText ? `<details><summary style="font-size:12px;cursor:pointer;color:var(--muted)">文言文原文</summary><p class="origin">${esc(s.originalText)}</p></details>` : ""}
+                <div class="detail-row">
+                  <div class="files">
+                    <div style="font-size:11px;color:var(--muted);margin-bottom:2px">中间产物</div>
+                    ${otherFiles.length ? otherFiles.map(fileLink).join("") : `<span class="empty">暂无中间产物</span>`}
+                  </div>
+                  <div>
+                    <div style="font-size:11px;color:var(--muted);margin-bottom:2px">场景图</div>
+                    <div class="scenes">
+                      ${sceneFiles.length ? sceneFiles.map(fileLink).join("") : `<span class="empty">暂无场景图</span>`}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+          }).join("")
+        : `<div class="empty">stories.json 为空或未找到</div>`;
+    }
+
+    function render(data) {
+      status = data;
+      $("#sub").textContent = `ds-text2video-3 · ${data.stories.length} 个故事 · ${data.outputs.length} 个成片 · ${data.python}`;
+      const running = data.running;
+      const pill = $("#runPill");
+      if (running) {
+        pill.textContent = `运行中 pid ${running.pid} · ${(running.uptimeMs / 1000).toFixed(0)}s`;
+        pill.className = "pill running";
+      } else {
+        pill.textContent = "空闲";
+        pill.className = "pill";
+      }
+      $("#stopRun").disabled = !running;
+
+      renderTasks();
+
+      $("#outputs").innerHTML = data.outputs.length
+        ? data.outputs.map((o) => `
+            <div class="out-card">
+              <video controls preload="metadata" src="${o.url}"></video>
+              <div class="out-name">${esc(o.file)}</div>
+              <div class="out-meta"><span>${fmtSize(o.sizeBytes)}</span><span>${esc((o.mtime || "").slice(0, 16).replace("T", " "))}</span></div>
+            </div>`).join("")
+        : `<div class="empty">暂无成片 — 跑完任务后这里会出现 MP4。</div>`;
+    }
+
+    async function refresh() {
+      try {
+        render(await get("/api/status"));
+      } catch (err) {
+        $("#sub").textContent = "无法连接服务: " + err.message;
+      }
+    }
+
+    async function refreshLogs() {
+      try {
+        const data = await get("/api/logs?lines=200");
+        const el = $("#logs");
+        el.textContent = data.logs.length ? data.logs.join("\n") : "(暂无输出)";
+        el.scrollTop = el.scrollHeight;
+      } catch {}
+    }
+
+    async function run(ids) {
+      if (busy) return;
+      busy = true;
+      try {
+        await get("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids }),
+        });
+        setTimeout(refresh, 500);
+      } catch (err) {
+        alert("启动失败: " + err.message);
+      } finally {
+        busy = false;
+      }
+    }
+
+    $("#runRemaining").addEventListener("click", () => run([]));
+    $("#runAll").addEventListener("click", async () => {
+      const data = await get("/api/status");
+      run(data.stories.map((s) => s.id));
+    });
+    $("#stopRun").addEventListener("click", () => get("/api/stop", { method: "POST" }));
+    $("#refreshLogs").addEventListener("click", refreshLogs);
+    $("#refreshBtn").addEventListener("click", refresh);
+
+    document.addEventListener("click", (e) => {
+      const runBtn = e.target.closest("[data-run]");
+      if (runBtn) return run([runBtn.dataset.run]);
+      const toggle = e.target.closest(".toggle-detail");
+      if (toggle) {
+        const panel = document.getElementById("detail-" + toggle.dataset.id);
+        if (panel) panel.classList.toggle("open");
+      }
+    });
+
+    refresh();
+    refreshLogs();
+    setInterval(() => { refresh(); refreshLogs(); }, 5000);
+  </script>
+</body>
+</html>

@@ -62,10 +62,22 @@ ART_STYLES = {
         "tail": "classical oil painting, chiaroscuro lighting, rich brushstrokes, "
                 "dramatic composition, museum masterpiece quality",
     },
+    "guofeng": {
+        "name": "国风古韵",
+        "checkpoint": "4Guofeng4XL_v12.safetensors",
+        "steps": 25, "cfg": 6.0, "sampler": "dpmpp_2m", "scheduler": "karras",
+        "tail": "traditional Chinese guofeng illustration, elegant ancient Chinese "
+                "aesthetic, hanfu period costumes, classical Chinese architecture, "
+                "ink-wash color palette, refined brushwork, ancient China setting, "
+                "no modern elements",
+    },
 }
 
 NEGATIVE_BASE = ("lowres, bad anatomy, bad hands, extra fingers, text, watermark, "
-                 "signature, blurry, deformed, ugly, jpeg artifacts")
+                 "signature, blurry, deformed, ugly, jpeg artifacts, "
+                 "modern clothing, modern hairstyle, modern makeup, western face, "
+                 "caucasian, foreigner, westerner, contemporary items, smartphone, "
+                 "car, jeans, t-shirt, skyscraper, modern architecture")
 
 # ---------- 音色池 ----------
 VOICES = {
@@ -89,7 +101,8 @@ NARRATIONS = {
 RATIOS = {
     "16:9": {"weight": 3, "gen_w": 1280, "gen_h": 720,
              "out_w": 1920, "out_h": 1080, "sub_y_ratio": 0.85},
-    "9:16": {"weight": 1, "gen_w": 720, "gen_h": 1280,
+    # 9:16 出图易失真（SDXL 竖版比例不稳），暂禁用以保证成片质量；配置保留便于恢复
+    "9:16": {"weight": 0, "gen_w": 720, "gen_h": 1280,
              "out_w": 1080, "out_h": 1920, "sub_y_ratio": 0.83},
 }
 

@@ -7,7 +7,7 @@
 ## 架构
 
 ```
-stories.json（素材库 16 条）
+stories.json（素材库 28 条）
     │
     ▼
 run_all.py ──► main.py（主控调度，状态记录 tasks.json）
@@ -19,7 +19,7 @@ run_all.py ──► main.py（主控调度，状态记录 tasks.json）
     │              └─ ⑤ render.py       FFmpeg：图片运镜 + 人声 + BGM 混音 + 字幕烧录
     │
     ▼
-output/<id>_<标题>.mp4（1920x1080 或 1080x1920）
+output/<id>_<标题>.mp4（1920x1080）
 ```
 
 ## 目录结构
@@ -33,11 +33,59 @@ output/<id>_<标题>.mp4（1920x1080 或 1080x1920）
 - `pipeline/render.py` — Phase 4：视频合成（FFmpeg）
 - `pipeline/bgm_synth.py` — 古风垫乐合成器（BGM 池兜底素材）
 - `pipeline/check_frames.py` — 抽帧质量检查工具
+- `webui/server.mjs` + `webui/index.html` — 本地 Web 面板（任务列表 / 一键开跑 / 日志 / 成片与中间产物在线浏览）
+- `skills/chinese-history-stories/` — 素材库生成技能（随机选典籍故事 + 追加校验脚本）
 - `stories.json` — 素材库（文言文原文）
 - `tasks.json` — 任务状态库（pending/processing/success/failed）
 - `bgm/` — BGM 素材池（丢入音频文件即自动入池）
 - `work/<id>/` — 中间产物（script.json / voice.wav / subtitle.srt / scenes/ / variant.json）
 - `output/` — 成片
+
+## 配置（.env）
+
+项目根目录创建 `.env`（已加入 `.gitignore`，不会入库）：
+
+```bash
+DEEPSEEK_KEY=你的 DeepSeek API Key
+DEEPSEEK_BASE=https://api.deepseek.com
+MODEL=deepseek-v4-flash
+MAX_RETRIES=3
+```
+
+流水线启动时自动读取，不再需要改动代码。缺少 `DEEPSEEK_KEY` 时 `llm_story.py` 会给出明确报错。
+
+## WebUI 面板
+
+浏览器里管理任务、看日志、在线播放成片和浏览每集中间产物：
+
+```bash
+node webui/server.mjs            # 默认 http://127.0.0.1:3005
+PORT=3006 node webui/server.mjs  # 换端口
+```
+
+面板功能：任务状态与变体组合一览；「跑剩余 / 跑全部 / 跑单个」一键启动；实时日志；成片在线播放；每集详情里可查看文言文原文、场景图、口播稿 JSON、字幕 SRT、人声音频。
+
+## 素材库扩充（chinese-history-stories 技能）
+
+Codex / Claude / opencode 均已安装 `chinese-history-stories` 技能：从中国古代典籍随机选取文言文短篇，按 `stories.json` 格式生成并**追加**到素材库（不会覆盖已有条目）。
+
+默认规则（可在调用时覆盖）：
+
+- 每批 12 条，按 5 大类顺序取 **4/2/2/3/1**：正史 4 / 编年体 2 / 笔记杂史 2 / 古典小说 3 / 其他史料 1
+- 典籍轮换，同一本书每批最多 2 条；小说类默认参与，并在汇报中如实标注为演义/小说
+- 原文必须忠实典籍（不确定时搜索核实），并与所有历史批次去重
+
+调用方式：
+
+```bash
+# 在任意工具中直接说「随机选 12 个故事加入 stories.json」即可自动触发技能
+
+# 或手动运行技能脚本（追加 + 校验）：
+python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json --dry-run  # 先预览
+python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json           # 正式追加
+```
+
+技能源码在 `skills/chinese-history-stories/`，已同步到 `~/.agents/skills/`（Claude、opencode 经符号链接使用）。
 
 ## 快速开始
 
@@ -70,10 +118,10 @@ python3 pipeline/bgm_synth.py --force
 
 | 维度 | 池 | 说明 |
 |---|---|---|
-| 画风 | 水墨国画 / 工笔重彩 / 木刻版画 / 电影感写实 / 古典写实 / 古典油画 | 各配 checkpoint + 步数/CFG/采样器 |
+| 画风 | 水墨国画 / 工笔重彩 / 木刻版画 / 电影感写实 / 古典写实 / 古典油画 / 国风古韵（4Guofeng4XL） | 各配 checkpoint + 步数/CFG/采样器 |
 | 音色 | 男·纪录片 / 男·青年 / 男·新闻 / 男·浑厚 / 女·温柔 / 女·活泼 | edge-tts 中文音色 + 默认语速 |
 | 解说风格 | 纪录片庄重 / 说书人 / 娓娓道来 / 轻快有趣 | 注入 LLM 口播稿 prompt |
-| 宽高比 | 16:9（权重 3，主力）/ 9:16（权重 1） | 出图 1280x720/720x1280，成片 1920x1080/1080x1920 |
+| 宽高比 | 16:9（唯一启用；9:16 竖版出图易失真，已暂停，配置保留在 `RATIOS`） | 出图 1280x720，成片 1920x1080 |
 | BGM | `bgm/` 目录随机选，音量 0.12–0.2 随机 | 循环 + 淡入淡出混音 |
 | 种子 | 每集随机 | 同组合不同种子也可出不同画面 |
 
@@ -81,7 +129,7 @@ python3 pipeline/bgm_synth.py --force
 
 ## 扩展指南
 
-- **加故事**：`stories.json` 追加条目，`id` 唯一、`original_text` 为文言文原文、`word_count` 用于筛选。
+- **加故事**：推荐用 `chinese-history-stories` 技能自动生成（见上文「素材库扩充」），或直接运行 `skills/chinese-history-stories/scripts/add_stories.py` 校验追加（自动编号 / 算字数 / 查重）。
 - **加 BGM**：把 mp3/wav/m4a 丢进 `bgm/` 即自动进入随机池（推荐古风无版权素材）。
 - **加画风**：`variants.py` 的 `ART_STYLES` 加条目，注意按 checkpoint 配参数：
   - SDXL-TURBO 类：4 步 / CFG 2 / euler+normal
@@ -91,11 +139,13 @@ python3 pipeline/bgm_synth.py --force
 - **加音色**：`VOICES` 加条目（edge-tts 音色名 + 语速）。
 - **加解说风格**：`NARRATIONS` 加条目，描述会注入 LLM 系统提示词。
 - **调比例**：`RATIOS` 的 `weight` 控制随机权重；`gen_w/gen_h` 出图尺寸、`out_w/out_h` 成片尺寸、`sub_y_ratio` 字幕位置。
-- **LLM 配置**：`llm_story.py` 顶部修改模型/接口（当前硬编码 DeepSeek key，建议改为环境变量）。
+- **LLM 配置**：接口、模型、Key 通过项目根 `.env` 配置（见上文「配置（.env）」），不要硬编码密钥。
 
 ## 已知注意点
 
 - `tasks.json` 中 `success` 的任务会被跳过；重跑需手动删除对应条目。
+- 9:16 已停用：SDXL 竖版比例出图易失真，统一用 16:9；想恢复时把 `RATIOS["9:16"]["weight"]` 改回大于 0。
+- 画面常识约束：`variants.py` 的 `NEGATIVE_BASE` 已加入「现代服饰 / 现代妆容 / 西方面孔」等负向词，LLM 分镜 prompt 也禁止现代物品与西方面孔；仍出现异常时优先检查这两处。
 - 画风/比例/内容变化时 `comfyui_gen.py` 会自动清空旧图重出（凭 `scenes/.meta.json` 签名判断）。
 - 25 步画风（油画/电影感）出图约 90 秒/张，4–6 步画风约 30–40 秒/张；批量任务耗时取决于随机到的画风。
 - 合成垫乐（`bgm/synth_*.mp3`）为兜底音色，真实素材入池后随机优先级相同。
@@ -106,3 +156,4 @@ python3 pipeline/bgm_synth.py --force
 - s001–s006：旧版单一样式（水墨竖屏 9:16）全链路跑通
 - s007 韩信胯下之辱：油画 + 男·青年 + 娓娓道来 + 9:16 + 徵调慢板 BGM（约 12 分钟）
 - s008 毛遂自荐：古典写实 + 女·活泼 + 娓娓道来 + 16:9 + 商调慢板 BGM（约 5 分钟）
+- s009–s028：全批 20 集（变体引擎随机组合画风/音色/解说/BGM）全链路跑通，28/28 success；每集约 5–16 分钟，耗时取决于随机画风（25 步画风更慢）。
