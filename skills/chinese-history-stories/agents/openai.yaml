@@ -1,4 +1,4 @@
 interface:
   display_name: "中国历史故事生成"
-  short_description: "从中国典籍随机生成 stories.json 格式的文言文小故事"
+  short_description: "从中国典籍随机生成 stories.json 格式的文言文小故事（wenyan2video 项目专用）"
   default_prompt: "从中国古代典籍中随机选 12 个文言文短篇故事（5 大类按 4/2/2/3/1），生成 stories.json 格式追加到项目素材库"

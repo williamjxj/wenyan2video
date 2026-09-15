@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * ds-text2video-3 WebUI —— 文言文历史故事短视频流水线面板
+ * wenyan2video WebUI —— 文言文历史故事短视频流水线面板
  *
  * 功能：
  *   - 任务列表（stories.json + tasks.json + work/<id>/variant.json 变体信息）

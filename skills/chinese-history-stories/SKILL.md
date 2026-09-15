@@ -1,11 +1,23 @@
 ---
 name: chinese-history-stories
-description: "从中国古代典籍（二十四史、资治通鉴、世说新语、古典小说等）中随机选取文言文短篇，为 ds-text2video-3 文言文短视频流水线生成或扩充 stories.json 素材库。默认每批 12 条，按 5 大类顺序取 4/2/2/3/1（正史 4、编年体 2、笔记杂史 2、古典小说 3、其他史料 1），典籍轮换不扎堆，小说类默认参与并如实标注，且与历史批次长期去重不重复。当用户要求生成文言文小故事、随机抽历史故事、加几条故事、扩充 stories.json/素材库、把某典籍故事加入流水线，或需要按 stories.json 的 id/title/source/original_text/word_count 结构输出故事条目时使用。"
+description: "wenyan2video 项目专用：从中国古代典籍（二十四史、资治通鉴、世说新语、古典小说等）中随机选取文言文短篇，为项目根目录的 stories.json 素材库生成或追加条目。默认每批 12 条，按 5 大类顺序取 4/2/2/3/1（正史 4、编年体 2、笔记杂史 2、古典小说 3、其他史料 1），典籍轮换不扎堆，小说类默认参与并如实标注，且与历史批次长期去重不重复。只在本项目内使用（依赖项目上下文：stories.json、技能脚本、pipeline + 本地 ComfyUI），不是通用或全局技能。当用户要求生成文言文小故事、随机抽历史故事、加几条故事、扩充 stories.json/素材库、把某典籍故事加入流水线，或需要按 stories.json 的 id/title/source/original_text/word_count 结构输出故事条目时使用。"
 ---
 
-# 中国历史故事生成
+# 中国历史故事生成（wenyan2video 专用）
 
-为 ds-text2video-3（文言文历史短视频流水线）生成或追加 `stories.json` 条目。
+为 **wenyan2video**（文言文历史故事 → 短视频流水线）生成或追加**项目根目录** `stories.json` 的素材条目。
+
+## 适用范围
+
+- **只服务于 wenyan2video 这一个项目**：它是本项目自带的项目级技能，不是通用技能，不要安装或分发到全局、其他项目。
+- **依赖项目上下文**：项目根目录的 `stories.json`、本技能目录下的 `scripts/` 与 `references/`、下游流水线（`pipeline/`，含本地 ComfyUI 出图 `127.0.0.1:8188`）。换到没有这些文件的其他目录，技能无从工作——脱离本项目即失效。
+- **技能边界**：只负责素材库（选故事 → 生成条目 → 校验追加）；配音、出图、剪辑由流水线负责。选故事时优先挑**能被拆成 4–6 个可出图场景**的叙事，配合下游 ComfyUI 出图。
+
+## 路径约定
+
+- 技能目录（相对仓库根）：`skills/chinese-history-stories/`（`~/.agents/skills/chinese-history-stories` 等只是指向它的符号链接，不是独立副本）
+- 素材库：`stories.json`，位于项目根目录
+- 所有命令都以**项目根目录为 cwd** 运行
 
 ## 目标格式
 
@@ -68,7 +80,7 @@ description: "从中国古代典籍（二十四史、资治通鉴、世说新语
 在项目根目录用脚本校验并追加（不要手动覆盖整个文件）：
 
 ```bash
-python3 scripts/add_stories.py new_entries.json
+python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json
 ```
 
 - 脚本默认读写项目根 `stories.json`；`new_entries.json` 传 `-` 可从 stdin 读取
@@ -83,8 +95,8 @@ python3 scripts/add_stories.py new_entries.json
 
 ## 脚本
 
-`scripts/add_stories.py` — 向 stories.json 追加条目并校验。用法见 `python3 scripts/add_stories.py --help`。
+`skills/chinese-history-stories/scripts/add_stories.py` — 向项目根 `stories.json` 追加条目并校验。用法见 `python3 skills/chinese-history-stories/scripts/add_stories.py --help`。
 
 ## 参考
 
-`references/books.md` — 中国古代重要典籍分类（二十四史、编年体、笔记杂史、小说、其他史料）。选书时读取。
+`skills/chinese-history-stories/references/books.md` — 中国古代重要典籍分类（二十四史、编年体、笔记杂史、小说、其他史料）。选书时读取。

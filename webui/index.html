@@ -71,7 +71,7 @@
   <header>
     <div>
       <h1>🎬 文言文短视频工坊</h1>
-      <div class="sub" id="sub">ds-text2video-3 · 加载中…</div>
+      <div class="sub" id="sub">wenyan2video · 加载中…</div>
     </div>
     <div class="controls">
       <span id="runPill" class="pill">空闲</span>
@@ -189,7 +189,7 @@
 
     function render(data) {
       status = data;
-      $("#sub").textContent = `ds-text2video-3 · ${data.stories.length} 个故事 · ${data.outputs.length} 个成片 · ${data.python}`;
+      $("#sub").textContent = `wenyan2video · ${data.stories.length} 个故事 · ${data.outputs.length} 个成片 · ${data.python}`;
       const running = data.running;
       const pill = $("#runPill");
       if (running) {

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""向 ds-text2video-3 的 stories.json 追加故事条目（校验 + 自动编号）。
+"""向 wenyan2video 项目根目录的 stories.json 追加故事条目（校验 + 自动编号）。
+
+本脚本只服务于 wenyan2video 项目（项目级技能，非通用/全局技能）；默认路径
+./stories.json 即项目根素材库，需以项目根为 cwd 运行。
 
 用法:
-  python3 add_stories.py <new_entries.json> [stories.json] [--dry-run]
+  python3 skills/chinese-history-stories/scripts/add_stories.py <new_entries.json> [stories.json] [--dry-run]
 
   <new_entries.json>  新条目 JSON 数组；传 `-` 从 stdin 读取
   [stories.json]      素材库路径，默认 ./stories.json（项目根目录）

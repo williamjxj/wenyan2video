@@ -5,7 +5,7 @@
 ## 架构
 
 ```
-stories.json（素材库 28 条）
+stories.json（素材库 74 条）
     │
     ▼
 run_all.py ──► main.py（主控调度，状态记录 tasks.json）
@@ -71,7 +71,7 @@ PORT=3006 node webui/server.mjs  # 换端口
 
 ## 素材库扩充（chinese-history-stories 技能）
 
-Codex / Claude / opencode 均已安装 `chinese-history-stories` 技能：从中国古代典籍随机选取文言文短篇，按 `stories.json` 格式生成并**追加**到素材库（不会覆盖已有条目）。
+本项目自带 `chinese-history-stories` **项目级技能**（Codex / Claude / opencode 在本项目内均可调用）：从中国古代典籍随机选取文言文短篇，按 `stories.json` 格式生成并**追加**到素材库（不会覆盖已有条目）。
 
 默认规则（可在调用时覆盖）：
 
@@ -89,11 +89,13 @@ python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json -
 python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json           # 正式追加
 ```
 
-技能源码在 `skills/chinese-history-stories/`，已同步到 `~/.agents/skills/`（Claude、opencode 经符号链接使用）。
+技能是**项目级技能**：只服务本项目、依赖本项目的 `stories.json` 与 ComfyUI 流水线，不是通用/全局技能。源码在 `skills/chinese-history-stories/`；项目内 `.agents/skills/` 与 `~/.agents/skills/chinese-history-stories` 都只是指向它的符号链接（Claude、opencode 用它在本项目中发现并调用技能）。全局那条是**有意保留**的入口提醒——它指向项目内文件，删掉它技能在本项目内照样生效。
 
 ## 快速开始
 
 依赖：Python 3 + `openai` `edge-tts` `requests` `pillow` + FFmpeg + 本地 ComfyUI（127.0.0.1:8188）。
+
+> ⚠️ 本机这些 Python 依赖装在 **miniconda** 里（`/Users/william.jiang/miniconda3/bin/python3`，也是 WebUI 自动探测到的那个）；PATH 上的 `/opt/homebrew/bin/python3` 没装依赖，直接跑 `python3 pipeline/main.py` 会 `ModuleNotFoundError`。批量跑建议显式用 miniconda 解释器。
 
 ```bash
 # 跑单个故事全链路
@@ -151,13 +153,15 @@ python3 pipeline/bgm_synth.py --force
 - 9:16 已停用：SDXL 竖版比例出图易失真，统一用 16:9；想恢复时把 `RATIOS["9:16"]["weight"]` 改回大于 0。
 - 画面常识约束：`variants.py` 的 `NEGATIVE_BASE` 已加入「现代服饰 / 现代妆容 / 西方面孔」等负向词，LLM 分镜 prompt 也禁止现代物品与西方面孔；仍出现异常时优先检查这两处。
 - 画风/比例/内容变化时 `comfyui_gen.py` 会自动清空旧图重出（凭 `scenes/.meta.json` 签名判断）。
-- 25 步画风（油画/电影感）出图约 90 秒/张，4–6 步画风约 30–40 秒/张；批量任务耗时取决于随机到的画风。
+- 出图耗时（本机实测）：4–6 步画风约 20–55 秒/张，25 步画风（油画/电影感/国风古韵）约 100–150 秒/张；单集总耗时 138–934 秒，主要看随机到哪档画风。
 - 合成垫乐（`bgm/synth_*.mp3`）为兜底音色，真实素材入池后随机优先级相同。
 - ComfyUI 未启动时 `comfyui_gen.py` 会报错退出，任务状态记为 `failed`，修复后可重跑。
 
 ## 测试记录
 
-- s001–s006：旧版单一样式（水墨竖屏 9:16）全链路跑通
-- s007 韩信胯下之辱：油画 + 男·青年 + 娓娓道来 + 9:16 + 徵调慢板 BGM（约 12 分钟）
+- s001–s007：旧版单一样式（水墨竖屏 9:16）全链路跑通，s007 韩信胯下之辱为油画 + 男·青年 + 娓娓道来 + 9:16 + 徵调慢板 BGM（约 12 分钟）。这 7 集的场景图仍是 720x1280 竖版、没有 `variant.json` / `scenes/.meta.json`（变体引擎之前的产物）
 - s008 毛遂自荐：古典写实 + 女·活泼 + 娓娓道来 + 16:9 + 商调慢板 BGM（约 5 分钟）
-- s009–s028：全批 20 集（变体引擎随机组合画风/音色/解说/BGM）全链路跑通，28/28 success；每集约 5–16 分钟，耗时取决于随机画风（25 步画风更慢）。
+- s009–s040：变体引擎批次（随机组合画风/音色/解说/BGM），全部 success，每集约 5–16 分钟
+- s041–s074：全批 34 集（含素材库新增的 12 条）跑通，**74/74 success**；34 集共 237 分钟，平均 418s/集（最快 s070 138s，最慢 s060 934s）
+  - 过程中 s044 撞到一次 DeepSeek 瞬时 402（余额正常，直连复测均成功），收尾补跑通过；LLM 另有 7 次单次尝试失败（JSON 解析 / 402）全部靠重试自愈，3 集触发分句兜底（s042 89% / s045 59% / s046 55%）
+  - 产出核查：74 集共 **420 张场景图**，每集图片数与 `script.json` 场景数一致；除 s001–s007 旧版竖屏外均为 1280x720，且与当前 `variant.json` / `script.json` 的签名一致（不是旧图）
