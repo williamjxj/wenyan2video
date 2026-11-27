@@ -1,167 +1,69 @@
-# 文言文历史故事自动短视频生成系统 / Classical Chinese stories → narrated short videos, fully automated.
+# 文言文工作坊
 
-文本解析 → 脚本改写 → 配音 → 画面生成 → 剪辑合成 → 成片输出，内置画风/音色/解说风格/BGM 随机组合引擎，避免批量成片雷同。
+**把一段古文，讲成一段有画面、有旁白、有音乐的短片。**
 
-## 架构
+![黄帝铸鼎乘龙：从青铜铸造到乘龙升天](webui/showcase/huangdi-panorama.jpg)
 
-```
-stories.json（素材库 74 条）
-    │
-    ▼
-run_all.py ──► main.py（主控调度，状态记录 tasks.json）
-    │              │
-    │              ├─ ① variants.py     变体引擎：随机组合并记录 variant.json
-    │              ├─ ② llm_story.py    DeepSeek：文言文 → 口播稿/分镜/字幕/平台文案
-    │              ├─ ③ tts_gen.py      edge-tts：口播合成 voice.wav + subtitle.srt
-    │              ├─ ④ comfyui_gen.py  本地 ComfyUI：按画风/比例生成场景插图
-    │              └─ ⑤ render.py       FFmpeg：图片运镜 + 人声 + BGM 混音 + 字幕烧录
-    │
-    ▼
-output/<id>_<标题>.mp4（1920x1080）
-```
+选一个故事，工作坊会整理口播稿与分镜，生成场景插画，再合成旁白、字幕、配乐和视频。
 
-## 目录结构
+## 工作坊面板
 
-- `pipeline/variants.py` — 变体引擎（随机池配置 + variant.json 读写）
-- `pipeline/main.py` — 单集主控（5 阶段调度 + 状态记录）
-- `pipeline/run_all.py` — 批量循环执行未完成任务
-- `pipeline/llm_story.py` — Phase 1：文言文转脚本 JSON（DeepSeek）
-- `pipeline/tts_gen.py` — Phase 2：语音合成（edge-tts）
-- `pipeline/comfyui_gen.py` — Phase 3：场景插图（ComfyUI API）
-- `pipeline/render.py` — Phase 4：视频合成（FFmpeg）
-- `pipeline/bgm_synth.py` — 古风垫乐合成器（BGM 池兜底素材）
-- `pipeline/check_frames.py` — 抽帧质量检查工具
-- `webui/server.mjs` + `webui/index.html` — 本地 Web 面板（任务列表 / 一键开跑 / 日志 / 成片与中间产物在线浏览）
-- `skills/chinese-history-stories/` — 素材库生成技能（随机选典籍故事 + 追加校验脚本）
-- `stories.json` — 素材库（文言文原文）
-- `tasks.json` — 任务状态库（pending/processing/success/failed）
-- `bgm/` — BGM 素材池（丢入音频文件即自动入池）
-- `work/<id>/` — 中间产物（script.json / voice.wav / subtitle.srt / scenes/ / variant.json）
-- `output/` — 成片
+故事、生成进度和成片都在同一个面板里。可以挑一个故事单独生成，也可以让工作坊接着处理剩余故事。
 
-## 配置（.env）
+![文言文工作坊故事列表](webui/showcase/workshop-list.png)
 
-项目根目录创建 `.env`（已加入 `.gitignore`，不会入库）：
+## 一段故事，几幅画面
 
-```bash
-DEEPSEEK_KEY=你的 DeepSeek API Key
-DEEPSEEK_BASE=https://api.deepseek.com
-MODEL=deepseek-v4-flash
-MAX_RETRIES=3
-```
+以「黄帝铸鼎乘龙」为例：从荆山铸鼎，到黄帝乘龙，再到湖畔传说，分镜会变成一组连贯的场景图。
 
-流水线启动时自动读取，不再需要改动代码。缺少 `DEEPSEEK_KEY` 时 `llm_story.py` 会给出明确报错。
+<table>
+  <tr>
+    <td width="33%"><img src="webui/showcase/scene_001.png" alt="荆山铸鼎" width="100%"><br><b>荆山铸鼎</b></td>
+    <td width="33%"><img src="webui/showcase/scene_002.png" alt="黄帝乘龙" width="100%"><br><b>黄帝乘龙</b></td>
+    <td width="33%"><img src="webui/showcase/scene_004.png" alt="湖畔传说" width="100%"><br><b>湖畔传说</b></td>
+  </tr>
+</table>
 
-## WebUI 面板
+再看几则故事：
 
-浏览器里管理任务、看日志、在线播放成片和浏览每集中间产物：
+<table>
+  <tr>
+    <td width="33%"><img src="webui/showcase/wusong-tiger.jpg" alt="武松打虎" width="100%"><br><b>武松打虎</b></td>
+    <td width="33%"><img src="webui/showcase/yanzi-in-chu.jpg" alt="晏子使楚" width="100%"><br><b>晏子使楚</b></td>
+    <td width="33%"><img src="webui/showcase/xiangyu-gaixia.jpg" alt="霸王别姬" width="100%"><br><b>霸王别姬</b></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="webui/showcase/li-su-snow-raid.jpg" alt="雪夜入蔡州" width="100%"><br><b>雪夜入蔡州</b></td>
+    <td width="33%"><img src="webui/showcase/huaguoshan.jpg" alt="花果山" width="100%"><br><b>花果山</b></td>
+    <td width="33%"><img src="webui/showcase/yongxue-gathering.jpg" alt="咏雪雅集" width="100%"><br><b>咏雪雅集</b></td>
+  </tr>
+</table>
 
-```bash
-node webui/server.mjs            # 默认 http://127.0.0.1:3005
-PORT=3006 node webui/server.mjs  # 换端口
-```
+每集会组合画风、普通话音色、解说方式与 BGM；视频带有字幕和缓慢推拉镜头。画面由本地 ComfyUI 生成，最终由 FFmpeg 合成。
 
-面板功能：任务状态与变体组合一览；「跑剩余 / 跑全部 / 跑单个」一键启动；实时日志；成片在线播放；每集详情里可查看文言文原文、场景图、口播稿 JSON、字幕 SRT、人声音频。
+## 看看成片
 
-<!-- screenshots -->
-| WebUI 面板 |
-| --- |
-| ![WebUI 面板](webui/index.png) |
-<!-- /screenshots -->
+点击封面，在 GitHub 中打开并播放视频。
 
-## 素材库扩充（chinese-history-stories 技能）
+<p>
+  <a href="webui/showcase/huangdi-ascending-dragon.mp4"><img src="webui/showcase/huangdi-ascending-dragon-poster.jpg" alt="点击播放：黄帝铸鼎乘龙" width="49%"></a>
+  <a href="webui/showcase/caochong-weighing-elephant.mp4"><img src="webui/showcase/caochong-weighing-elephant-poster.jpg" alt="点击播放：曹冲称象" width="49%"></a>
+</p>
 
-本项目自带 `chinese-history-stories` **项目级技能**（Codex / Claude / opencode 在本项目内均可调用）：从中国古代典籍随机选取文言文短篇，按 `stories.json` 格式生成并**追加**到素材库（不会覆盖已有条目）。
+<p><sub>黄帝铸鼎乘龙 · 76 秒　|　曹冲称象 · 68 秒</sub></p>
 
-默认规则（可在调用时覆盖）：
+## 启动
 
-- 每批 12 条，按 5 大类顺序取 **4/2/2/3/1**：正史 4 / 编年体 2 / 笔记杂史 2 / 古典小说 3 / 其他史料 1
-- 典籍轮换，同一本书每批最多 2 条；小说类默认参与，并在汇报中如实标注为演义/小说
-- 原文必须忠实典籍（不确定时搜索核实），并与所有历史批次去重
-
-调用方式：
+先启动本地 ComfyUI，然后在项目目录运行：
 
 ```bash
-# 在任意工具中直接说「随机选 12 个故事加入 stories.json」即可自动触发技能
-
-# 或手动运行技能脚本（追加 + 校验）：
-python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json --dry-run  # 先预览
-python3 skills/chinese-history-stories/scripts/add_stories.py new_entries.json           # 正式追加
+node webui/server.mjs
 ```
 
-技能是**项目级技能**：只服务本项目、依赖本项目的 `stories.json` 与 ComfyUI 流水线，不是通用/全局技能。源码在 `skills/chinese-history-stories/`；项目内 `.agents/skills/` 与 `~/.agents/skills/chinese-history-stories` 都只是指向它的符号链接（Claude、opencode 用它在本项目中发现并调用技能）。全局那条是**有意保留**的入口提醒——它指向项目内文件，删掉它技能在本项目内照样生效。
-
-## 快速开始
-
-依赖：Python 3 + `openai` `edge-tts` `requests` `pillow` + FFmpeg + 本地 ComfyUI（127.0.0.1:8188）。
-
-> ⚠️ 本机这些 Python 依赖装在 **miniconda** 里（`/Users/william.jiang/miniconda3/bin/python3`，也是 WebUI 自动探测到的那个）；PATH 上的 `/opt/homebrew/bin/python3` 没装依赖，直接跑 `python3 pipeline/main.py` 会 `ModuleNotFoundError`。批量跑建议显式用 miniconda 解释器。
+打开 [http://127.0.0.1:3005](http://127.0.0.1:3005) 使用面板。要直接生成一个故事：
 
 ```bash
-# 跑单个故事全链路
-python3 pipeline/main.py s009
-
-# 批量跑指定故事
-python3 pipeline/run_all.py s009 s010 s011
-
-# 跑所有未完成的故事
-python3 pipeline/run_all.py
-
-# 跳过某些阶段（如只重新渲染）
-python3 pipeline/main.py s009 --skip-llm --skip-tts --skip-comfy
-
-# 查看某故事的随机组合，或强制重选组合
-python3 pipeline/variants.py s009
-python3 pipeline/variants.py s009 --force
-
-# 重新合成 BGM 垫乐
-python3 pipeline/bgm_synth.py --force
+~/miniconda3/bin/python3 pipeline/main.py s074
 ```
 
-## 变体引擎
-
-每集开跑时，`variants.py` 从以下池中随机组合（连续两集不完全重复），记录到 `work/<id>/variant.json`：
-
-| 维度 | 池 | 说明 |
-|---|---|---|
-| 画风 | 水墨国画 / 工笔重彩 / 木刻版画 / 电影感写实 / 古典写实 / 古典油画 / 国风古韵（4Guofeng4XL） | 各配 checkpoint + 步数/CFG/采样器 |
-| 音色 | 男·纪录片 / 男·青年 / 男·新闻 / 男·浑厚 / 女·温柔 / 女·活泼 | edge-tts 中文音色 + 默认语速 |
-| 解说风格 | 纪录片庄重 / 说书人 / 娓娓道来 / 轻快有趣 | 注入 LLM 口播稿 prompt |
-| 宽高比 | 16:9（唯一启用；9:16 竖版出图易失真，已暂停，配置保留在 `RATIOS`） | 出图 1280x720，成片 1920x1080 |
-| BGM | `bgm/` 目录随机选，音量 0.12–0.2 随机 | 循环 + 淡入淡出混音 |
-| 种子 | 每集随机 | 同组合不同种子也可出不同画面 |
-
-`variant.json` 字段：`art_style` / `voice` / `narration` / `ratio` / `seed` / `bgm` / `bgm_volume` / `created_at`。
-
-## 扩展指南
-
-- **加故事**：推荐用 `chinese-history-stories` 技能自动生成（见上文「素材库扩充」），或直接运行 `skills/chinese-history-stories/scripts/add_stories.py` 校验追加（自动编号 / 算字数 / 查重）。
-- **加 BGM**：把 mp3/wav/m4a 丢进 `bgm/` 即自动进入随机池（推荐古风无版权素材）。
-- **加画风**：`variants.py` 的 `ART_STYLES` 加条目，注意按 checkpoint 配参数：
-  - SDXL-TURBO 类：4 步 / CFG 2 / euler+normal
-  - Lightning 类：4–8 步 / CFG 1.5–2.5 / euler+normal
-  - 常规 SDXL（juggernautXL、photon）：20–30 步 / CFG 5–7 / dpmpp_2m+karras
-  - `tail` 为画风 prompt 后缀，拼接在 LLM 输出的内容描述之后
-- **加音色**：`VOICES` 加条目（edge-tts 音色名 + 语速）。
-- **加解说风格**：`NARRATIONS` 加条目，描述会注入 LLM 系统提示词。
-- **调比例**：`RATIOS` 的 `weight` 控制随机权重；`gen_w/gen_h` 出图尺寸、`out_w/out_h` 成片尺寸、`sub_y_ratio` 字幕位置。
-- **LLM 配置**：接口、模型、Key 通过项目根 `.env` 配置（见上文「配置（.env）」），不要硬编码密钥。
-
-## 已知注意点
-
-- `tasks.json` 中 `success` 的任务会被跳过；重跑需手动删除对应条目。
-- 9:16 已停用：SDXL 竖版比例出图易失真，统一用 16:9；想恢复时把 `RATIOS["9:16"]["weight"]` 改回大于 0。
-- 画面常识约束：`variants.py` 的 `NEGATIVE_BASE` 已加入「现代服饰 / 现代妆容 / 西方面孔」等负向词，LLM 分镜 prompt 也禁止现代物品与西方面孔；仍出现异常时优先检查这两处。
-- 画风/比例/内容变化时 `comfyui_gen.py` 会自动清空旧图重出（凭 `scenes/.meta.json` 签名判断）。
-- 出图耗时（本机实测）：4–6 步画风约 20–55 秒/张，25 步画风（油画/电影感/国风古韵）约 100–150 秒/张；单集总耗时 138–934 秒，主要看随机到哪档画风。
-- 合成垫乐（`bgm/synth_*.mp3`）为兜底音色，真实素材入池后随机优先级相同。
-- ComfyUI 未启动时 `comfyui_gen.py` 会报错退出，任务状态记为 `failed`，修复后可重跑。
-
-## 测试记录
-
-- s001–s007：旧版单一样式（水墨竖屏 9:16）全链路跑通，s007 韩信胯下之辱为油画 + 男·青年 + 娓娓道来 + 9:16 + 徵调慢板 BGM（约 12 分钟）。这 7 集的场景图仍是 720x1280 竖版、没有 `variant.json` / `scenes/.meta.json`（变体引擎之前的产物）
-- s008 毛遂自荐：古典写实 + 女·活泼 + 娓娓道来 + 16:9 + 商调慢板 BGM（约 5 分钟）
-- s009–s040：变体引擎批次（随机组合画风/音色/解说/BGM），全部 success，每集约 5–16 分钟
-- s041–s074：全批 34 集（含素材库新增的 12 条）跑通，**74/74 success**；34 集共 237 分钟，平均 418s/集（最快 s070 138s，最慢 s060 934s）
-  - 过程中 s044 撞到一次 DeepSeek 瞬时 402（余额正常，直连复测均成功），收尾补跑通过；LLM 另有 7 次单次尝试失败（JSON 解析 / 402）全部靠重试自愈，3 集触发分句兜底（s042 89% / s045 59% / s046 55%）
-  - 产出核查：74 集共 **420 张场景图**，每集图片数与 `script.json` 场景数一致；除 s001–s007 旧版竖屏外均为 1280x720，且与当前 `variant.json` / `script.json` 的签名一致（不是旧图）
+生成新口播稿需要在项目根目录 `.env` 中配置 `DEEPSEEK_KEY`。ComfyUI 默认地址为 `127.0.0.1:8188`。

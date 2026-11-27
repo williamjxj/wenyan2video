@@ -1,14 +1,15 @@
 # 文言文历史故事自动短视频生成系统方案
 
-> **实现状态（2026-08-10）**：原型阶段已全部落地，代码见 `pipeline/`，使用说明见 `README.md`。
+> **实现状态（2026-11-27）**：原型阶段已全部落地，代码见 `pipeline/`，产品介绍与启动方式见 `README.md`。
 > - ✅ 素材库 + 任务调度（stories.json / tasks.json / run_all.py / main.py）
 > - ✅ LLM 文本处理（llm_story.py，DeepSeek，4 种解说风格）
 > - ✅ TTS（tts_gen.py，edge-tts 6 音色池）
 > - ✅ ComfyUI 出图（comfyui_gen.py，6 画风池，checkpoint/步数/CFG 参数化）
-> - ✅ FFmpeg 合成（render.py，16:9 + BGM 混音 + 字幕烧录；9:16 已停用，见 README「已知注意点」）
+> - ✅ FFmpeg 合成（render.py，16:9 + BGM 混音 + 字幕烧录；9:16 已停用，详见 `CLAUDE.md`「已知坑与注意点」）
 > - ✅ 变体引擎（variants.py：画风×音色×解说风格×比例×BGM 随机组合 + 去重）
 > - ✅ BGM 垫乐合成（bgm_synth.py，4 调式 × 2 速度）
 > - ✅ WebUI 面板（webui/server.mjs，任务列表 / 一键开跑 / 实时日志 / 成片与中间产物浏览）
+> - ✅ README 展示素材（`webui/showcase/` 内的面板截图、故事插画与可点击 MP4 样片；`work/` 与 `output/` 仍由 Git 忽略）
 > - 📊 当前数据（2026-09-14）：素材库 74 条、74/74 全链路跑通、420 张场景图 / 74 个成片
 > - ⏳ 未做（生产级）：任务队列/并发控制、成本统计、平台自动发布、封面图生成、多分辨率输出
 
